@@ -3,8 +3,7 @@ name: Build Deen Taleem Academy
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -20,37 +19,33 @@ jobs:
         with:
           node-version: 22
 
-      - name: Find project and extract ZIP
+      - name: Find project folder
         shell: bash
         run: |
           set -e
 
-          # Extract any project ZIP files
           find . -maxdepth 3 -type f -name "*.zip" \
             -not -path "*/.git/*" \
             -print0 | while IFS= read -r -d '' file; do
-              echo "Extracting: $file"
+              mkdir -p extracted-project
               unzip -oq "$file" -d extracted-project
             done
 
-          # Find the actual package.json
           PACKAGE_FILE=$(find . -type f -name package.json \
             -not -path "*/node_modules/*" \
             -not -path "*/.git/*" \
             -print -quit)
 
           if [ -z "$PACKAGE_FILE" ]; then
-            echo "ERROR: package.json not found."
-            echo "Upload the extracted website source files."
+            echo "ERROR: package.json not found"
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$PACKAGE_FILE")
-          echo "Project found in: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Build website
